@@ -5,7 +5,7 @@ Open `index.html` in a modern browser to use the site. No install, server, exter
 ## Make it yours
 
 - Edit `content.js` to change the masthead, issue date, about page, diary entries, favorites, photo gallery, and Internet Finds.
-- Add new photos to `assets/`, then set `image`, `alt`, and the caption or title in the corresponding content entry. Replace the generated portrait placeholder with your own photo.
+- Add new photos to `assets/`, then set `image`, `alt`, and the caption or title in the corresponding content entry. The homepage and About Me share the portrait entry.
 - Give each new post a unique kebab-case `id`, use an ISO date such as `2026-05-24`, and add each paragraph as a string in `body`. The site sorts entries by date and updates reading times, search, and archive filters automatically.
 - Update `favoritesEdition` and the `favorites` list for each new edition. Use transparent PNGs to keep the cutout effect.
 

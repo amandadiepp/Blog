@@ -4,7 +4,7 @@ const blog = {
   author: "Amanda Diep",
   wordmark: "Amanda’s",
   wordmarkCaption: "INTERNET CORNER",
-  portrait: { image: "portrait.jpg", alt: "Placeholder mirror portrait with a silver digital camera", caption: "Portrait placeholder" },
+  portrait: { image: "headshot.jpg", alt: "Headshot of Amanda Diep", caption: "Amanda Diep" },
   issue: { number: "01", season: "Spring 2026" },
   favoritesEdition: "May 2026",
   ticker: "WELCOME TO MY LITTLE CORNER OF THE INTERNET ✳ ALWAYS A WORK IN PROGRESS ✳ THANKS FOR STOPPING BY",
