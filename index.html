@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Amanda Diep’s digital diary, scrapbook, and little corner of the internet.">
+  <meta name="theme-color" content="#f8f5ed">
+  <title>Amanda's Internet Corner</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="content.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="wordmark" href="#home" aria-label="Amanda's Internet Corner, home">
+        <span data-brand-mark>Amanda’s</span>
+        <small data-brand-tag>INTERNET CORNER</small>
+      </a>
+      <nav id="site-nav" aria-label="Main navigation">
+        <a href="#home">Home</a><a href="#about">About Me</a><a href="#diary">The Diary</a>
+        <a href="#favorites">Current Favorites</a><a href="#creative">Creative Corner</a>
+        <a href="#photos">Photo Dump</a><a href="#archives">Archives</a>
+      </nav>
+      <div class="header-actions">
+        <span class="nav-star" aria-hidden="true">✦</span>
+        <button class="search-toggle icon-button" type="button" aria-label="Search the site" aria-haspopup="dialog"><span class="search-icon" aria-hidden="true"></span></button>
+        <button class="menu-toggle icon-button" type="button" aria-controls="site-nav" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div><a href="#home" class="footer-name" data-site-name>Amanda's Internet Corner</a><p>Made with love and too many open tabs.</p></div>
+      <div class="footer-end"><a href="#archives">Browse the archives</a><small>© <span id="footer-year"></span> <span data-author>Amanda Diep</span></small></div>
+    </div>
+  </footer>
+  <dialog id="site-dialog" class="window" aria-labelledby="dialog-title">
+    <div class="window-bar">
+      <h2 id="dialog-title"></h2>
+      <form method="dialog"><button class="window-close" aria-label="Close window">×</button></form>
+    </div>
+    <div id="dialog-body" class="dialog-body"></div>
+  </dialog>
+</body>
+</html>
