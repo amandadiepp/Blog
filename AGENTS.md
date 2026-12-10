@@ -1,4 +1,4 @@
-# Working on Amanda’s Internet Corner
+# Working on dieply online
 
 - At the start of work, read [README.md](./README.md) and [AI-NOTES.md](./AI-NOTES.md), then check the current files and Git state. The user's latest request and the actual project take precedence over stale notes.
 - Keep [README.md](./README.md) current when the setup, editing, preview, or publishing workflow changes.

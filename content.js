@@ -1,13 +1,14 @@
 // Change the masthead, issue, and editorial content here.
 const blog = {
-  name: "Amanda's Internet Corner",
+  name: "dieply online",
   author: "Amanda Diep",
-  wordmark: "Amanda’s",
-  wordmarkCaption: "INTERNET CORNER",
+  masthead: ["dieply", "online"],
+  wordmarkCaption: "an internet publication by amanda diep",
+  tagline: "a little bit of everything, really.",
+  introduction: "thoughts, things, and other miscellaneous findings from the life of amanda diep.",
   portrait: { image: "headshot.jpg", alt: "Headshot of Amanda Diep", caption: "Amanda Diep" },
   issue: { number: "01", season: "Spring 2026" },
   favoritesEdition: "May 2026",
-  ticker: "WELCOME TO MY LITTLE CORNER OF THE INTERNET ✳ ALWAYS A WORK IN PROGRESS ✳ THANKS FOR STOPPING BY",
   about: [
     "Hi, I’m Amanda. I wanted a corner of the internet that felt more like a room than a profile. Somewhere the pictures don’t have to match and the half-finished things can stay out on the desk.",
     "This is part diary, part scrapbook, and part collection of links I’d send a friend with absolutely no context. You’ll find little essays, camera-roll leftovers, things I’m making, and whatever I can’t stop thinking about this month.",
@@ -37,7 +38,7 @@ const blog = {
     },
     {
       id: "strawberry-season", title: "It’s strawberry season",
-      date: "2026-05-09", category: "Little Joys", image: "berries.jpg", alt: "A blue ceramic bowl full of strawberries on a gingham picnic blanket",
+      date: "2026-05-09", category: "Little Joys", section: "kitchen", image: "berries.jpg", alt: "A blue ceramic bowl full of strawberries on a gingham picnic blanket",
       summary: "A love letter to the small, sweet berries that actually taste like strawberries.",
       body: [
         "At the market I bought the smaller berries, the ones that stain the paper bag by the time you get home. I washed them and ate a few over the sink before I put the rest in a bowl.",
@@ -47,7 +48,7 @@ const blog = {
     },
     {
       id: "beads-on-the-kitchen-table", title: "Beads on the kitchen table",
-      date: "2026-04-25", category: "Making Things", image: "charms-photo.jpg", alt: "Pearls, thread, and little charms collected in flower-shaped dishes",
+      date: "2026-04-25", category: "Making Things", section: "work-in-progress", image: "charms-photo.jpg", alt: "Pearls, thread, and little charms collected in flower-shaped dishes",
       summary: "A tiny phone charm and the pleasure of making something that doesn’t need to be useful.",
       body: [
         "I laid a dish towel out on the table so the small beads wouldn’t roll away. This worked until I reached for the thread and accidentally shook three of them onto the floor.",
@@ -66,9 +67,14 @@ const blog = {
     }
   ],
   favorites: [
-    { title: "Iced matcha", category: "The drink", image: "matcha.png", note: "the good ice matters!", review: "Grassy, a little sweet, and best in a glass big enough for an irresponsible amount of ice." },
-    { title: "Wired headphones", category: "On repeat", image: "headphones.png", note: "no charging required", review: "For listening to an album in order and pretending it’s the soundtrack to the walk home." },
-    { title: "Little phone charms", category: "Made by hand", image: "charm.png", note: "more beads, obviously", review: "A very good use for the beads left over from every other project." }
+    { title: "Iced matcha", category: "The drink", image: "cafe.jpg", alt: "Iced matcha at a café table", note: "the good ice matters!", review: "Grassy, a little sweet, and best in a glass big enough for an irresponsible amount of ice." },
+    { title: "Wired headphones", category: "On repeat", image: "sunday.jpg", alt: "Wired headphones and a book", note: "no charging required", review: "For listening to an album in order and pretending it’s the soundtrack to the walk home." },
+    { title: "Little phone charms", category: "Made by hand", image: "charms-photo.jpg", alt: "Beads and charms spread across a craft table", note: "more beads, obviously", review: "A very good use for the beads left over from every other project." }
+  ],
+  unfinished: [
+    { title: "Make something with the leftover beads", note: "Start with whatever turned up at the bottom of the bead dish." },
+    { title: "Make a page for the photos that don’t go anywhere", note: "Keep the crooked ones. Especially the crooked ones." },
+    { title: "Write down the small recipes", note: "The ones with no measurements are probably the ones worth saving." }
   ],
   photos: [
     { title: "Matcha and a page to fill", image: "cafe.jpg", alt: "Notebook, iced matcha, and pink flowers on a café table" },

@@ -1,6 +1,6 @@
-# Amanda’s Internet Corner
+# dieply online
 
-A personal blog for Amanda Diep: part diary, part indie magazine, part retro desktop.
+An independent internet publication by Amanda Diep. A little bit of everything, really.
 
 ## Open the blog
 
@@ -9,9 +9,13 @@ Open [index.html](./index.html) in a modern browser. No install, server, or buil
 ## Update the site
 
 - Edit [content.js](./content.js) to change the masthead, issue date, about page, diary entries, favorites, photo gallery, and Internet Finds.
-- Add new photos to [assets/](./assets/), then set `image`, `alt`, and the caption or title in the corresponding content entry. The homepage and About Me share Amanda’s headshot.
+- Add new photos to [assets/](./assets/), then set `image`, `alt`, and the caption or title in the corresponding content entry. The homepage and about page share Amanda’s headshot.
 - Give each new post a unique kebab-case `id`, use an ISO date such as `2026-05-24`, and add each paragraph as a string in `body`. The site sorts entries by date and updates reading times, search, and archive filters automatically.
-- Update `favoritesEdition` and the `favorites` list for each new edition. Use transparent PNGs to keep the cutout effect.
+- Update `favoritesEdition` and the `favorites` list for each new consumption diary edition.
+- Set a post’s optional `section` to `"kitchen"` or `"work-in-progress"` to include it there as well as in the diary. Update the `unfinished` list to change what appears on the unfinished page.
+- Add stationery illustrations to the SVG symbol library in [index.html](./index.html), then reference a symbol from the corresponding section in [app.js](./app.js).
+
+The guestbook saves notes only in the current browser. There is no shared guestbook, account, or message delivery. The old `#creative` and `#favorites` links still work, and the photo gallery and archives are in the footer.
 
 Diary entries and other scrapbook imagery are starter material. The headshot is Amanda’s own photo.
 

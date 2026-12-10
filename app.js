@@ -8,15 +8,26 @@ const dialogTitle = document.querySelector("#dialog-title");
 const dialogBody = document.querySelector("#dialog-body");
 const posts = [...blog.posts].sort((a, b) => b.date.localeCompare(a.date));
 const labels = {
-  home: "Home", about: "About Me", diary: "The Diary", favorites: "Current Favorites",
-  creative: "Creative Corner", photos: "Photo Dump", archives: "Archives"
+  home: "home", about: "the person behind the screen", diary: "the diary",
+  kitchen: "in the kitchen", "work-in-progress": "work in progress", "consumption-diary": "consumption diary",
+  "unfinished-list": "the unfinished list", guestbook: "the guestbook", photos: "life in pictures", archives: "the archives"
 };
+const sections = [
+  { route: "diary", icon: "notebook", description: "some things i've been thinking about." },
+  { route: "kitchen", icon: "strawberry", description: "from the counter, the market, and the good bowl." },
+  { route: "work-in-progress", icon: "thread", description: "things i've made and things i'm still making." },
+  { route: "consumption-diary", icon: "headphones", description: "things i've been reading, listening to, and reaching for." },
+  { route: "unfinished-list", icon: "checklist", description: "a working list, not a deadline." },
+  { route: "guestbook", icon: "envelope", description: "a small space to leave a note." }
+];
+const legacyRoutes = { creative: "work-in-progress", favorites: "consumption-diary" };
+const guestbookKey = "dieply-online:guestbook";
 const folders = [
-  { title: "My Camera Roll", route: "photos", tone: "yellow" },
-  { title: "Things I’ve Made", route: "creative", tone: "pink" },
-  { title: "Current Obsessions", route: "favorites", tone: "sage" },
-  { title: "Brain Dump", route: "diary", tone: "cream" },
-  { title: "Internet Finds", tone: "lilac" }
+  { title: "camera roll", route: "photos" },
+  { title: "things i've made", route: "work-in-progress" },
+  { title: "current obsessions", route: "consumption-diary" },
+  { title: "brain dump", route: "diary" },
+  { title: "internet finds" }
 ];
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 let activePhoto = null;
@@ -32,11 +43,15 @@ function file(name) {
 }
 
 function photo(item, eager = false) {
-  return `<img src="${file(item.image)}" alt="${safe(item.alt)}" width="512" height="512" ${eager ? "" : 'loading="lazy"'}>`;
+  return `<img src="${file(item.image)}" alt="${safe(item.alt ?? "")}" width="512" height="512" ${eager ? "" : 'loading="lazy"'}>`;
 }
 
-function sticker(name, className, eager = false) {
-  return `<img class="${className}" src="${file(name + ".png")}" alt="" width="330" height="330" ${eager ? "" : 'loading="lazy"'}>`;
+function masthead() {
+  return `${safe(blog.masthead[0])} <em>${safe(blog.masthead[1])}</em>`;
+}
+
+function doodle(name, extraClass = "") {
+  return `<svg class="ink-doodle ${extraClass}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#ink-${name}"></use></svg>`;
 }
 
 function readTime(post) {
@@ -58,35 +73,22 @@ function paragraphs(items) {
 function hero() {
   return `<section class="hero paper">
     <div class="wrap hero-inner">
-      <div class="hero-copy">
-        <p class="eyebrow hero-kicker"><span aria-hidden="true">✷</span> THE PERSONAL WEBSITE OF ${safe(blog.author)}</p>
-        <h1><span class="hero-script">Welcome to</span><span>my corner of</span><span>the internet<span class="hero-period">.</span></span></h1>
-        <p class="hero-description">A digital diary, a scrapbook, and a little bit of everything.</p>
-        <a class="button button-dark" href="#diary">Read the diary <span aria-hidden="true">✳</span></a>
-      </div>
-      <div class="hero-collage">
-        <div class="collage-paper" aria-hidden="true"></div>
-        ${sticker("disc", "sticker hero-disc", true)}
-        <span class="hero-sparkle sparkle-one" aria-hidden="true">✦</span>
-        <span class="hero-sparkle sparkle-two" aria-hidden="true">✧</span>
-        <span class="hero-sparkle sparkle-three" aria-hidden="true">✷</span>
-        <span class="hero-heart" aria-hidden="true">♡</span>
-        <figure class="profile-window">
-          <div class="profile-bar" aria-hidden="true"><span>▣ &nbsp; amanda.jpg</span><span class="profile-controls">– &nbsp; □ &nbsp; ×</span></div>
-          ${photo(blog.portrait, true)}
-          <figcaption>${safe(blog.portrait.caption)}</figcaption>
+      <div class="hero-folio"><span>${safe(blog.wordmarkCaption)}</span><span>vol. ${safe(blog.issue.number)} <span aria-hidden="true">/</span> ${safe(blog.issue.season)}</span></div>
+      ${doodle("flower", "cover-flower")}
+      <h1>${masthead()}<span class="hero-period">.</span></h1>
+      <div class="hero-spread">
+        <div class="hero-copy">
+          <p class="hero-tagline">${safe(blog.tagline)}</p>
+          <p class="hero-description">${safe(blog.introduction)}</p>
+          <div class="cover-links"><a class="text-link" href="#diary">read the diary</a><a class="text-link" href="#about">about me</a></div>
+        </div>
+        <figure class="cover-portrait">
+          <div class="portrait-frame">${photo(blog.portrait, true)}</div>
+          <figcaption class="hero-note">${doodle("arrow")} that's me, by the way.</figcaption>
         </figure>
-        ${sticker("bow", "sticker hero-bow", true)}
-        ${sticker("phone", "sticker hero-phone", true)}
-        <span class="pointer-sticker" aria-hidden="true"></span>
-        <span class="hero-note"><span aria-hidden="true">↖</span> oh hey, that's me.</span>
       </div>
-    </div>
-  </section>
-  <div class="ticker">
-    <span class="visually-hidden">${safe(blog.ticker)}</span><div class="ticker-track" aria-hidden="true">
-    ${Array.from({ length: 4 }, () => `<span>${safe(blog.ticker)} &nbsp; ✳ &nbsp;</span>`).join("")}
-  </div><button class="ticker-control" type="button" aria-label="Pause welcome banner" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button></div>`;
+    </div></section>
+  <div class="publication-strip"><span>an ongoing collection of miscellaneous things</span>${doodle("asterisk")}<span>always a work in progress</span></div>`;
 }
 
 function postCard(post, appearance = "") {
@@ -104,8 +106,8 @@ function latest() {
   const [lead, ...sidebar] = posts.slice(0, 3);
   return `<section class="latest wrap" aria-labelledby="latest-title">
     <div class="section-head">
-      <div><p class="eyebrow"><span aria-hidden="true">✷</span> VOL. ${safe(blog.issue.number)} &nbsp; / &nbsp; ${safe(blog.issue.season)}</p><h2 id="latest-title">The latest <em>issue</em></h2></div>
-      <a class="text-link" href="#diary">All diary entries <span aria-hidden="true">✦</span></a>
+      <h2 id="latest-title">recently <em>written</em></h2>
+      <a class="text-link" href="#diary">all diary entries</a>
     </div>
     <div class="editorial-grid">
       ${lead ? postCard(lead, "lead-post") : "<p>No diary entries yet.</p>"}
@@ -114,20 +116,19 @@ function latest() {
   </section>`;
 }
 
-function favorites(home = false) {
-  const heading = home ? "h2" : "h1";
-  return `<section class="favorites paper" aria-labelledby="favorites-title">
+function favorites() {
+  return sectionHeading("consumption-diary") + `<section class="favorites paper" aria-labelledby="favorites-title">
     <div class="wrap favorites-inner">
       <div class="favorites-heading">
-        <p class="eyebrow">THE FAVORITES FILE &nbsp; / &nbsp; ${safe(blog.favoritesEdition)}</p>
-        <${heading} id="favorites-title">Currently <em>obsessed with</em></${heading}>
+        <p class="eyebrow">as of lately / ${safe(blog.favoritesEdition)}</p>
+        <h2 id="favorites-title">things <em>i'm into</em></h2>
       </div>
       <div class="favorites-grid">
         ${blog.favorites.map((item, index) => `<article class="favorite">
           <div class="favorite-art">
             <span class="favorite-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}.</span>
-            <img src="${file(item.image)}" alt="" width="330" height="330" loading="lazy">
-            <span class="favorite-note"><span aria-hidden="true">↖</span> ${safe(item.note)}</span><span class="favorite-spark" aria-hidden="true">✧</span>
+            ${photo(item)}
+            <span class="favorite-note">${safe(item.note)}</span>
           </div>
           <p class="eyebrow">${safe(item.category)}</p><h3>${safe(item.title)}</h3><p>${safe(item.review)}</p>
         </article>`).join("")}
@@ -136,53 +137,130 @@ function favorites(home = false) {
   </section>`;
 }
 
-function desktop() {
-  return `<section class="desktop-section paper">
+function contents() {
+  return `<section class="contents paper" aria-labelledby="contents-title"><div class="wrap">
+    <div class="section-head"><h2 id="contents-title">between <em>the pages</em></h2>${doodle("squiggle", "contents-flourish")}</div>
+    <div class="contents-grid">
+      ${sections.map(section => `<a class="contents-link" href="#${section.route}">
+        ${doodle(section.icon)}<div><h3>${safe(labels[section.route])}</h3><p>${safe(section.description)}</p></div>
+      </a>`).join("")}
+    </div>
+  </div></section>`;
+}
+
+function directory() {
+  return `<section class="directory-section paper">
     <div class="wrap">
-      <div class="section-head desktop-heading">
-        <div><h2>My little <em>digital desktop</em></h2><p>Open a folder and have a look around.</p></div>
-        <span class="desktop-doodle" aria-hidden="true">✴</span>
-      </div>
-      <div class="desktop-window">
-        <div class="desktop-bar"><span>▣ &nbsp; amanda’s desktop</span><span aria-hidden="true">– &nbsp; □ &nbsp; ×</span></div>
-        <div class="desktop-wallpaper">
-          ${folders.map((folder, index) => `<button type="button" class="folder-button" data-folder="${index}" aria-haspopup="dialog">
-            <span class="folder-icon ${folder.tone}" aria-hidden="true"></span><span>${safe(folder.title)}</span>
-          </button>`).join("")}
-        </div>
-        <div class="desktop-taskbar"><span>✿ &nbsp; ${folders.length} folders</span><time id="desktop-time"></time></div>
+      <div class="section-head"><h2>back <em>pages</em></h2>${doodle("books", "contents-flourish")}</div>
+      <div class="directory-grid">
+        ${folders.map((folder, index) => `<button type="button" class="folder-button" data-folder="${index}" aria-haspopup="dialog">
+          <span class="index-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span><span>${safe(folder.title)}</span>
+        </button>`).join("")}
       </div>
     </div>
   </section>`;
 }
 
-function pageHeading(title, description, tone) {
-  return `<header class="page-heading paper ${tone}"><div class="wrap">
-    <h1>${safe(title)}<span aria-hidden="true"> ✦</span></h1><p>${safe(description)}</p>
+function pageHeading(title, description, icon = "star") {
+  return `<header class="page-heading paper heading-${icon}"><div class="wrap">
+    <div class="page-heading-copy"><h1>${safe(title)}</h1><p>${safe(description)}</p></div>
+    <div class="heading-illustration">${doodle(icon)}</div>
   </div></header>`;
 }
 
+function sectionHeading(route) {
+  const section = sections.find(item => item.route === route);
+  return pageHeading(labels[route], section.description, section.icon);
+}
+
 function diary() {
-  return pageHeading("The Diary", "A digital archive of being a person.", "pink") +
+  return sectionHeading("diary") +
     `<div class="wrap page-content diary-grid">${posts.map(post => postCard(post)).join("") || "<p>No diary entries yet.</p>"}</div>`;
 }
 
 function about() {
-  return pageHeading("About Me", "A little bit of everything.", "pink") +
+  return pageHeading(labels.about, blog.wordmarkCaption, "flower") +
     `<div class="wrap page-content about-layout">
       <figure class="polaroid">${photo(blog.portrait)}<figcaption>${safe(blog.portrait.caption)}</figcaption></figure>
-      <div class="letter"><h2>Hi, I’m Amanda.</h2>${paragraphs(blog.about)}<p class="signature">With love, Amanda</p></div>
+      <div class="letter">${paragraphs(blog.about)}<p class="signature">Amanda</p></div>
     </div>`;
 }
 
+function kitchen() {
+  const entries = posts.filter(post => post.section === "kitchen");
+  return sectionHeading("kitchen") +
+    `<div class="wrap page-content project-list kitchen-list">${entries.map(post => postCard(post)).join("") || "<p>No kitchen entries yet.</p>"}</div>`;
+}
+
 function creative() {
-  const projects = posts.filter(post => post.category === "Making Things");
-  return pageHeading("Creative Corner", "Things I make with my hands, usually on the kitchen table.", "sage") +
-    `<div class="wrap page-content diary-grid">${projects.map(post => postCard(post)).join("") || "<p>No projects yet.</p>"}</div>`;
+  const projects = posts.filter(post => post.section === "work-in-progress" || post.category === "Making Things");
+  return sectionHeading("work-in-progress") +
+    `<div class="wrap page-content project-list">${projects.map(post => postCard(post)).join("") || "<p>No projects yet.</p>"}</div>`;
+}
+
+function unfinished() {
+  return sectionHeading("unfinished-list") + `<div class="wrap page-content">
+    <ul class="unfinished-paper">${blog.unfinished.map(item => `<li><span class="list-box" aria-hidden="true"></span><div>
+      <h2>${safe(item.title)}</h2><p>${safe(item.note)}</p></div></li>`).join("")}</ul>
+  </div>`;
+}
+
+function readGuestbook() {
+  const entries = JSON.parse(localStorage.getItem(guestbookKey) || "[]");
+  return Array.isArray(entries) ? entries.filter(note => typeof note?.name === "string" && typeof note.message === "string") : [];
+}
+
+function guestbookEntries(entries) {
+  if (!entries.length) return "<p>No notes saved here yet.</p>";
+  return `<ol class="guestbook-notes">${entries.map(note => `<li><h3>${safe(note.name)}</h3><p>${safe(note.message)}</p></li>`).join("")}</ol>`;
+}
+
+function guestbook() {
+  let entries = [];
+  try {
+    entries = readGuestbook();
+  } catch {
+    // The form will report if browser storage is unavailable.
+  }
+  return sectionHeading("guestbook") + `<div class="wrap page-content guestbook-layout">
+    <form class="guestbook-form" id="guestbook-form" aria-describedby="guestbook-help">
+      <h2>leave a note</h2>
+      <p id="guestbook-help">Notes stay in this browser. They aren’t public or sent to Amanda.</p>
+      <label>Your name <input name="name" required maxlength="60" autocomplete="nickname"></label>
+      <label>Your note <textarea name="message" required maxlength="500" rows="4"></textarea></label>
+      <button class="button" type="submit">save note</button>
+      <p class="guestbook-status" id="guestbook-status" role="status"></p>
+    </form>
+    <section class="guestbook-page-notes" aria-labelledby="guestbook-notes-title">
+      <h2 id="guestbook-notes-title">notes in this browser</h2><div id="guestbook-entries">${guestbookEntries(entries)}</div>
+    </section>
+  </div>`;
+}
+
+function saveGuestbook(form) {
+  const status = document.querySelector("#guestbook-status");
+  const data = new FormData(form);
+  const name = data.get("name").trim();
+  const message = data.get("message").trim();
+  if (!name || !message) {
+    status.textContent = "Enter a name and a note before saving.";
+    return;
+  }
+  let updated;
+  try {
+    updated = [{ name, message }, ...readGuestbook()];
+    localStorage.setItem(guestbookKey, JSON.stringify(updated));
+  } catch {
+    status.textContent = "This browser couldn’t save your note. Nothing was published.";
+    return;
+  }
+  form.reset();
+  document.querySelector("#guestbook-entries").innerHTML = guestbookEntries(updated);
+  status.textContent = "Note saved in this browser.";
 }
 
 function gallery() {
-  return pageHeading("Photo Dump", "A few frames that didn’t need a whole story.", "blue") +
+  return pageHeading(labels.photos, "a few frames that didn’t need a whole story.", "pencil") +
     `<div class="wrap page-content gallery-grid">${blog.photos.map((item, index) => `<button type="button" class="polaroid" data-photo="${index}" aria-haspopup="dialog">${photo(item)}<span>${safe(item.title)}</span></button>`).join("") || "<p>No photos yet.</p>"}</div>`;
 }
 
@@ -194,7 +272,7 @@ function archiveList(entries) {
 function archives() {
   const years = [...new Set(posts.map(post => post.date.slice(0, 4)))];
   const categories = [...new Set(posts.map(post => post.category))].sort();
-  return pageHeading("Archives", "The old issues are all here.", "yellow") +
+  return pageHeading(labels.archives, "past entries, by year and category.", "books") +
     `<div class="wrap page-content archive-page">
       <form class="archive-filters" id="archive-filters">
         <label>Year <select name="year"><option value="">All years</option>${years.map(year => `<option>${safe(year)}</option>`).join("")}</select></label>
@@ -207,8 +285,9 @@ function archives() {
 
 function article(post) {
   const other = posts.find(item => item.id !== post.id);
+  const section = sections.find(item => item.route === post.section) || sections[0];
   return `<article class="wrap single-post">
-    <a class="text-link" href="#diary">The Diary</a>
+    <a class="text-link" href="#${section.route}">${safe(labels[section.route])}</a>
     <header><div class="post-meta"><span class="category">${safe(post.category)}</span>${day(post)}<span class="read-time">${readTime(post)}</span></div>
     <h1>${safe(post.title)}</h1><p class="standfirst">${safe(post.summary)}</p><p class="sample-label">Sample entry</p></header>
     <figure>${photo(post, true)}</figure>
@@ -218,28 +297,29 @@ function article(post) {
 }
 
 function notFound() {
-  return pageHeading("Page not found", "This corner of the internet is empty.", "pink") +
+  return pageHeading("page not found", "nothing filed here.") +
     '<div class="wrap page-content"><a class="button button-dark" href="#home">Back to home</a></div>';
 }
 
 const routes = {
-  home: () => hero() + latest() + favorites(true) + desktop(),
-  about, diary, favorites, creative, photos: gallery, archives
+  home: () => hero() + latest() + contents() + directory(),
+  about, diary, kitchen, "work-in-progress": creative, "consumption-diary": favorites,
+  "unfinished-list": unfinished, guestbook, photos: gallery, archives
 };
 
 function renderRoute() {
-  const [route, encodedId] = (location.hash.slice(1) || "home").split("/");
+  const [requestedRoute, encodedId] = (location.hash.slice(1) || "home").split("/");
+  const route = Object.hasOwn(legacyRoutes, requestedRoute) ? legacyRoutes[requestedRoute] : requestedRoute;
   const post = route === "post" ? posts.find(entry => encodeURIComponent(entry.id) === encodedId) : undefined;
   const page = Object.hasOwn(routes, route) ? routes[route] : null;
   main.innerHTML = post ? article(post) : page ? page() : notFound();
   const title = post?.title || (page ? labels[route] : "Page not found");
   document.title = route === "home" ? blog.name : title + " · " + blog.name;
+  const activeSection = post ? sections.find(item => item.route === post.section)?.route || "diary" : route;
   for (const link of nav.querySelectorAll("a")) {
-    if (link.hash === "#" + (post ? "diary" : route)) link.setAttribute("aria-current", "page");
+    if (link.hash === "#" + activeSection) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  const time = document.querySelector("#desktop-time");
-  if (time) time.textContent = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date());
 }
 
 function showDialog(title, content) {
@@ -249,12 +329,13 @@ function showDialog(title, content) {
 }
 
 const searchablePages = [
-  { title: "About Me", link: "#about", detail: blog.author + " · About this blog", keywords: blog.about.join(" ") },
-  { title: "The Diary", link: "#diary", detail: "All diary entries" },
-  { title: "Current Favorites", link: "#favorites", detail: "The favorites file", keywords: blog.favorites.map(item => item.title + " " + item.review).join(" ") },
-  { title: "Creative Corner", link: "#creative", detail: "Projects and things I make" },
-  { title: "Photo Dump", link: "#photos", detail: "The camera roll", keywords: blog.photos.map(item => item.title).join(" ") },
-  { title: "Archives", link: "#archives", detail: "Past entries by date and category" }
+  { title: labels.about, link: "#about", detail: blog.author + " · About this blog", keywords: blog.about.join(" ") },
+  ...sections.map(section => ({
+    title: labels[section.route], link: "#" + section.route, detail: section.description,
+    keywords: section.route === "consumption-diary" ? "current favorites " + blog.favorites.map(item => item.title + " " + item.review).join(" ") : ""
+  })),
+  { title: labels.photos, link: "#photos", detail: "Photo dump · The camera roll", keywords: blog.photos.map(item => item.title).join(" ") },
+  { title: labels.archives, link: "#archives", detail: "Past entries by date and category" }
 ];
 
 function updateSearch() {
@@ -304,10 +385,11 @@ function openFolder(index) {
   let items;
   if (folder.route === "photos") {
     items = `<div class="folder-thumbnails">${blog.photos.slice(0, 3).map((item, i) => `<button type="button" data-photo="${i}" aria-label="View ${safe(item.title)}">${photo(item)}</button>`).join("")}</div>`;
-  } else if (folder.route === "favorites") {
+  } else if (folder.route === "consumption-diary") {
     items = `<ul class="file-list">${blog.favorites.map(item => `<li><strong>${safe(item.title)}</strong><small>${safe(item.review)}</small></li>`).join("")}</ul>`;
   } else if (folder.route) {
-    const entries = folder.route === "creative" ? posts.filter(post => post.category === "Making Things") : posts;
+    const entries = folder.route === "work-in-progress"
+      ? posts.filter(post => post.section === "work-in-progress" || post.category === "Making Things") : posts;
     items = `<ul class="file-list">${entries.slice(0, 3).map(post => `<li><a href="${postUrl(post)}">${safe(post.title)}</a><small>${day(post)}</small></li>`).join("")}</ul>`;
   } else {
     items = `<ul class="file-list">${blog.finds.map(item => `<li><a href="${safe(item.url)}" target="_blank" rel="noopener noreferrer">${safe(item.title)}</a><small>${safe(item.note)}</small></li>`).join("")}</ul>`;
@@ -345,16 +427,9 @@ document.addEventListener("click", event => {
   const folder = event.target.closest("[data-folder]");
   const thumbnail = event.target.closest("[data-photo]");
   const step = event.target.closest("[data-photo-step]");
-  const tickerControl = event.target.closest(".ticker-control");
   if (folder) openFolder(Number(folder.dataset.folder));
   if (thumbnail) showPhoto(Number(thumbnail.dataset.photo));
   if (step) stepPhoto(Number(step.dataset.photoStep), true);
-  if (tickerControl) {
-    const paused = tickerControl.getAttribute("aria-pressed") !== "true";
-    tickerControl.setAttribute("aria-pressed", String(paused));
-    tickerControl.firstElementChild.textContent = paused ? "▶" : "Ⅱ";
-    tickerControl.closest(".ticker").classList.toggle("ticker-paused", paused);
-  }
   if (dialog.open && event.target.closest('#site-dialog a[href^="#"]')) dialog.close();
 });
 document.addEventListener("keydown", event => {
@@ -380,6 +455,12 @@ main.addEventListener("change", event => {
 main.addEventListener("reset", event => {
   if (event.target.id === "archive-filters") requestAnimationFrame(() => updateArchive(event.target));
 });
+main.addEventListener("submit", event => {
+  if (event.target.id === "guestbook-form") {
+    event.preventDefault();
+    saveGuestbook(event.target);
+  }
+});
 window.addEventListener("hashchange", () => {
   if (dialog.open) dialog.close();
   closeMenu();
@@ -387,7 +468,7 @@ window.addEventListener("hashchange", () => {
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 });
-document.querySelector("[data-brand-mark]").textContent = blog.wordmark;
+document.querySelector("[data-brand-mark]").innerHTML = masthead();
 document.querySelector("[data-brand-tag]").textContent = blog.wordmarkCaption;
 document.querySelector(".wordmark").setAttribute("aria-label", blog.name + ", home");
 document.querySelector("[data-site-name]").textContent = blog.name;
