@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.dist-stage-*/
+.vercel/
+.env
+.env.*
+._*
+/assets/posts.js
+/assets/post-images/
+# Retired photographs remain available locally, but are not uploaded.
+/public/images/kitchen/IMG_8546.jpg
+/public/images/kitchen/IMG_8662.jpg

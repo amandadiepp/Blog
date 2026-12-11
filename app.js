@@ -2,29 +2,36 @@
 
 const main = document.querySelector("#main");
 const nav = document.querySelector("#site-nav");
-const menu = document.querySelector(".menu-toggle");
 const dialog = document.querySelector("#site-dialog");
 const dialogTitle = document.querySelector("#dialog-title");
 const dialogBody = document.querySelector("#dialog-body");
-const posts = [...blog.posts].sort((a, b) => b.date.localeCompare(a.date));
+const kitchenDialog = document.querySelector("#kitchen-lightbox");
+const kitchenArchive = window.kitchenArchive ?? [];
+const kitchenCategories = [...new Set(kitchenArchive.flatMap(entry => entry.categories))].sort((a, b) => a.localeCompare(b));
+let kitchenVisible = kitchenArchive;
+let kitchenPhotoIndex = 0;
+let kitchenSwipeStart = null;
+const posts = [...(window.blogPosts ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+const featuredPost = posts[0];
+const goodEntries = window.goodList ?? [];
+const rabbitEntries = window.rabbitHoles ?? [];
 const labels = {
   home: "home", about: "the person behind the screen", diary: "the diary",
-  kitchen: "in the kitchen", "work-in-progress": "work in progress", "consumption-diary": "consumption diary",
-  "unfinished-list": "the unfinished list", guestbook: "the guestbook", photos: "life in pictures", archives: "the archives"
+  kitchen: "in the kitchen", "consumption-diary": "consumption diary", "good-list": "the good list",
+  "rabbit-hole": "the rabbit hole", "junk-drawer": "the junk drawer", photos: "life in pictures", archives: "the archives"
 };
 const sections = [
   { route: "diary", icon: "notebook", description: "some things i've been thinking about." },
   { route: "kitchen", icon: "strawberry", description: "from the counter, the market, and the good bowl." },
-  { route: "work-in-progress", icon: "thread", description: "things i've made and things i'm still making." },
   { route: "consumption-diary", icon: "headphones", description: "things i've been reading, listening to, and reaching for." },
-  { route: "unfinished-list", icon: "checklist", description: "a working list, not a deadline." },
-  { route: "guestbook", icon: "envelope", description: "a small space to leave a note." }
+  { route: "good-list", icon: "notes-flower", description: "an ongoing exercise in paying attention." },
+  { route: "rabbit-hole", icon: "notes-search", description: "one thing led to another." },
+  { route: "junk-drawer", icon: "envelope", description: "have a rummage." }
 ];
-const legacyRoutes = { creative: "work-in-progress", favorites: "consumption-diary" };
-const guestbookKey = "dieply-online:guestbook";
+const legacyRoutes = { creative: "rabbit-hole", "work-in-progress": "rabbit-hole", "unfinished-list": "good-list", favorites: "consumption-diary", guestbook: "junk-drawer" };
 const folders = [
   { title: "camera roll", route: "photos" },
-  { title: "things i've made", route: "work-in-progress" },
+  { title: "the rabbit hole", route: "rabbit-hole" },
   { title: "current obsessions", route: "consumption-diary" },
   { title: "brain dump", route: "diary" },
   { title: "internet finds" }
@@ -55,7 +62,11 @@ function doodle(name, extraClass = "") {
 }
 
 function readTime(post) {
-  return Math.max(1, Math.ceil(post.body.join(" ").trim().split(/\s+/).length / 220)) + " min read";
+  return post.readingMinutes + " min read";
+}
+
+function postCover(post, eager = false) {
+  return `<img src="${safe(post.cover)}" alt="${safe(post.alt)}" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
 }
 
 function day(post) {
@@ -83,7 +94,7 @@ function hero() {
           <div class="cover-links"><a class="text-link" href="#diary">read the diary</a><a class="text-link" href="#about">about me</a></div>
         </div>
         <figure class="cover-portrait">
-          <div class="portrait-frame">${photo(blog.portrait, true)}</div>
+          <div class="portrait-frame">${photo(blog.homePortrait ?? blog.portrait, true)}</div>
           <figcaption class="hero-note">${doodle("arrow")} that's me, by the way.</figcaption>
         </figure>
       </div>
@@ -92,10 +103,10 @@ function hero() {
 }
 
 function postCard(post, appearance = "") {
-  return `<article class="post-card ${appearance}">
-    <a href="${postUrl(post)}" class="post-image" tabindex="-1" aria-hidden="true">${photo(post)}</a>
+  return `<article class="post-card ${appearance}${post.cover ? "" : " post-card--text"}">
+    ${post.cover ? `<a href="${postUrl(post)}" class="post-image" tabindex="-1" aria-hidden="true">${postCover(post)}</a>` : ""}
     <div class="post-copy">
-      <div class="post-meta"><span class="category">${safe(post.category)}</span>${day(post)}</div>
+      <div class="post-meta"><span class="category">${safe(post.category)}</span><span>entry ${safe(post.number)}</span>${day(post)}</div>
       <h3><a href="${postUrl(post)}">${safe(post.title)}</a></h3>
       <p>${safe(post.summary)}</p><span class="read-time">${readTime(post)}</span>
     </div>
@@ -103,15 +114,16 @@ function postCard(post, appearance = "") {
 }
 
 function latest() {
-  const [lead, ...sidebar] = posts.slice(0, 3);
+  const lead = featuredPost ?? posts[0];
+  const sidebar = posts.filter(post => post !== lead).slice(0, 2);
   return `<section class="latest wrap" aria-labelledby="latest-title">
     <div class="section-head">
       <h2 id="latest-title">recently <em>written</em></h2>
       <a class="text-link" href="#diary">all diary entries</a>
     </div>
-    <div class="editorial-grid">
+    <div class="editorial-grid${sidebar.length ? "" : " editorial-grid--single"}">
       ${lead ? postCard(lead, "lead-post") : "<p>No diary entries yet.</p>"}
-      <div class="editorial-sidebar">${sidebar.map(post => postCard(post, "side-post")).join("")}</div>
+      ${sidebar.length ? `<div class="editorial-sidebar">${sidebar.map(post => postCard(post, "side-post")).join("")}</div>` : ""}
     </div>
   </section>`;
 }
@@ -174,8 +186,9 @@ function sectionHeading(route) {
 }
 
 function diary() {
+  const entries = featuredPost ? [featuredPost, ...posts.filter(post => post !== featuredPost)] : posts;
   return sectionHeading("diary") +
-    `<div class="wrap page-content diary-grid">${posts.map(post => postCard(post)).join("") || "<p>No diary entries yet.</p>"}</div>`;
+    `<div class="wrap page-content diary-grid">${entries.map(post => postCard(post, post === featuredPost ? "lead-post" : "")).join("") || "<p>No diary entries yet.</p>"}</div>`;
 }
 
 function about() {
@@ -188,75 +201,229 @@ function about() {
 
 function kitchen() {
   const entries = posts.filter(post => post.section === "kitchen");
-  return sectionHeading("kitchen") +
-    `<div class="wrap page-content project-list kitchen-list">${entries.map(post => postCard(post)).join("") || "<p>No kitchen entries yet.</p>"}</div>`;
+  return `<header class="kitchen-cover paper"><div class="wrap">
+    <div class="kitchen-letter">
+      <div><p class="eyebrow">dieply online / the kitchen archives</p><h1>in the <em>kitchen</em>.</h1>
+      <p class="kitchen-subtitle">photographic evidence that i cook.</p></div>
+      <div class="kitchen-cover-ink" aria-hidden="true">${doodle("tomato")}${doodle("spoon")}${doodle("bowl")}${doodle("strawberry")}${doodle("utensils")}</div>
+    </div>
+  </div></header>
+  <section class="wrap kitchen-sheet" aria-labelledby="contact-title">
+    <div class="contact-heading"><div><h2 id="contact-title">the contact <em>sheet</em>.</h2>
+      <p>an ongoing collection of homemade things.</p></div>
+      <p class="contact-count">${kitchenArchive.length} ${kitchenArchive.length === 1 ? "photograph" : "photographs"} / an ongoing archive</p>
+    </div>
+    ${kitchenCategories.length ? `<label class="contact-filter">Category
+      <select id="kitchen-category"><option value="">Everything</option>
+      ${kitchenCategories.map(category => `<option>${safe(category)}</option>`).join("")}</select></label>` : ""}
+    <div id="kitchen-sheet-grid">${kitchenPrints(kitchenArchive)}</div>
+    <p class="contact-ending">${doodle("strawberry")}<span>to be continued, whenever i get hungry again.</span></p>
+  </section>
+  ${entries.length ? `<section class="wrap kitchen-written" aria-labelledby="kitchen-written-title">
+    <h2 id="kitchen-written-title">from the kitchen notebook</h2>
+    <ul>${entries.map(post => `<li><a href="${postUrl(post)}">${safe(post.title)}</a> ${day(post)}</li>`).join("")}</ul>
+  </section>` : ""}`;
 }
 
-function creative() {
-  const projects = posts.filter(post => post.section === "work-in-progress" || post.category === "Making Things");
-  return sectionHeading("work-in-progress") +
-    `<div class="wrap page-content project-list">${projects.map(post => postCard(post)).join("") || "<p>No projects yet.</p>"}</div>`;
+const kitchenCollections = [
+  { id: "white-plate", title: "the white plate collection", icon: "plate-fork", numbers: [6, 38, 17, 42, 46, 39, 37] },
+  { id: "green", title: "something green", icon: "sprig", numbers: [11, 19, 22, 15, 18, 27, 45] },
+  { id: "sweeter", title: "the sweeter things", icon: "strawberry", numbers: [9, 14, 28, 29, 30, 32, 23, 33, 36] },
+  { id: "steak", title: "steak night", icon: "steak", numbers: [43, 5, 2, 8, 20, 1, 44, 25, 4, 35] },
+  { id: "other", title: "everything else", icon: "spoon", numbers: [3, 7, 12, 16, 13, 21, 24, 26, 40, 41, 10, 31, 34] }
+];
+
+function archiveNumber(entry) {
+  return String(entry.number).padStart(3, "0");
 }
 
-function unfinished() {
-  return sectionHeading("unfinished-list") + `<div class="wrap page-content">
-    <ul class="unfinished-paper">${blog.unfinished.map(item => `<li><span class="list-box" aria-hidden="true"></span><div>
-      <h2>${safe(item.title)}</h2><p>${safe(item.note)}</p></div></li>`).join("")}</ul>
-  </div>`;
+function kitchenPrints(entries) {
+  const remaining = new Map(entries.map(entry => [entry.number, entry]));
+  const groups = kitchenCollections.map(collection => {
+    const photos = [];
+    for (const number of collection.numbers) {
+      if (remaining.has(number)) {
+        photos.push(remaining.get(number));
+        remaining.delete(number);
+      }
+    }
+    return { ...collection, photos };
+  });
+  groups.at(-1).photos.push(...remaining.values());
+  const visibleGroups = groups.filter(group => group.photos.length);
+  kitchenVisible = visibleGroups.flatMap(group => group.photos);
+  if (!entries.length) return '<p class="contact-empty">The contact sheet is waiting for its first photographs.</p>';
+  let index = 0;
+  return `<nav class="contact-collections" aria-label="Kitchen collections">
+    ${visibleGroups.map(group => `<button type="button" data-collection-jump="collection-${group.id}">${group.title}</button>`).join("")}
+  </nav>${visibleGroups.map(group => `<section class="contact-collection" aria-labelledby="collection-${group.id}">
+    <h3 id="collection-${group.id}" tabindex="-1">${doodle(group.icon)} ${group.title}</h3>
+    <div class="contact-grid">${group.photos.map(entry => kitchenPrint(entry, index++)).join("")}</div>
+  </section>`).join("")}`;
 }
 
-function readGuestbook() {
-  const entries = JSON.parse(localStorage.getItem(guestbookKey) || "[]");
-  return Array.isArray(entries) ? entries.filter(note => typeof note?.name === "string" && typeof note.message === "string") : [];
+function kitchenPrint(entry, index) {
+    const thumb = entry.thumbnails[0];
+    const srcset = entry.thumbnails.map(image => `${image.src} ${image.width}w`).join(", ");
+    const number = archiveNumber(entry);
+    const label = entry.title || entry.alt;
+    return `<figure class="contact-print">
+      <button type="button" class="contact-image" data-kitchen-photo="${index}" aria-haspopup="dialog"
+        aria-label="Open photograph ${number}${label ? `: ${safe(label)}` : ""}">
+        <img src="${thumb.src}" srcset="${srcset}" sizes="(max-width: 540px) 46vw, (max-width: 900px) 30vw, (max-width: 1232px) 23vw, 270px"
+          width="${thumb.width}" height="${thumb.height}" alt="${safe(entry.alt ?? entry.title ?? "")}" decoding="async" ${index < 4 ? "" : 'loading="lazy"'}>
+      </button>
+      <figcaption class="contact-caption"><span class="contact-number">${number}</span>
+        ${entry.title ? `<span class="contact-title">${safe(entry.title)}</span>` : ""}
+        ${entry.caption ? `<span class="contact-note">${safe(entry.caption)}</span>` : ""}
+        ${entry.date ? `<time>${safe(entry.date)}</time>` : ""}
+      </figcaption>
+    </figure>`;
 }
 
-function guestbookEntries(entries) {
-  if (!entries.length) return "<p>No notes saved here yet.</p>";
-  return `<ol class="guestbook-notes">${entries.map(note => `<li><h3>${safe(note.name)}</h3><p>${safe(note.message)}</p></li>`).join("")}</ol>`;
+function kitchenRecipeLink(url) {
+  if (!url || !/^(#post\/[\w%-]+|https?:\/\/[^\s]+)$/i.test(url)) return "";
+  return `<a class="text-link" href="${safe(url)}">read the recipe</a>`;
 }
 
-function guestbook() {
-  let entries = [];
+function showKitchenPhoto(index) {
+  const entry = kitchenVisible[index];
+  if (!entry) return;
+  kitchenPhotoIndex = index;
+  const number = archiveNumber(entry);
+  kitchenDialog.querySelector("#kitchen-lightbox-title").textContent = entry.title ? `${number} / ${entry.title}` : number;
+  const recipe = kitchenRecipeLink(entry.recipe);
+  const notes = entry.notes || entry.caption;
+  kitchenDialog.querySelector("#kitchen-enlargement").innerHTML = `<figure>
+    <img src="${safe(entry.src)}" width="${entry.width}" height="${entry.height}"
+      alt="${safe(entry.alt ?? entry.title ?? "Kitchen photograph " + number)}" decoding="async" draggable="false">
+    ${notes || entry.date || recipe ? `<figcaption>
+      ${notes ? `<p>${safe(notes)}</p>` : ""}
+      ${entry.date ? `<time>${safe(entry.date)}</time>` : ""}
+      ${recipe}
+    </figcaption>` : ""}
+  </figure>`;
+  for (const button of kitchenDialog.querySelectorAll("[data-kitchen-step]")) button.disabled = kitchenVisible.length < 2;
+  kitchenDialog.scrollTop = 0;
+  if (!kitchenDialog.open) kitchenDialog.showModal();
+}
+
+function stepKitchenPhoto(direction) {
+  if (kitchenVisible.length > 1) showKitchenPhoto((kitchenPhotoIndex + direction + kitchenVisible.length) % kitchenVisible.length);
+}
+
+function goodListPreview() {
+  return `<section class="wrap note-preview">
+    <div class="note-preview-heading"><h2>the good list.</h2><a class="text-link" href="#good-list">read the good list</a></div>
+    ${goodEntries.length ? `<ul>${goodEntries.slice(0, 3).map(entry => `<li><span>${safe(entry.number)}</span> ${safe(entry.title)}</li>`).join("")}</ul>` :
+      "<p>Nothing on the list just yet.</p>"}
+  </section>`;
+}
+
+function goodListPage() {
+  const entries = goodEntries.length ? `<ul class="good-entries">${goodEntries.map(entry => `<li>
+    <span class="eyebrow">${safe(entry.number)}</span><div><h2>${safe(entry.title)}</h2>
+    ${entry.date ? day(entry) : ""}${entry.cover ? `<figure>${postCover(entry)}</figure>` : ""}
+    ${entry.html ? `<div class="good-note">${entry.html}</div>` : ""}</div></li>`).join("")}</ul>` :
+    '<p class="note-empty">Nothing on the list just yet.</p>';
+  return `<section class="wrap notes-page"><div class="good-stationery">
+    <header>${doodle("notes-flower")}<h1>the good list.</h1><p>an ongoing exercise in paying attention.</p></header>
+    ${entries}<p class="good-ending">${doodle("notes-star")} there is always more to add.</p>
+  </div></section>`;
+}
+
+function rabbitUrl(entry) {
+  return "#rabbit-hole/" + encodeURIComponent(entry.id);
+}
+
+function rabbitHolePage() {
+  return `<section class="wrap notes-page"><header class="rabbit-masthead">
+    <div><h1>the rabbit hole.</h1><p>one thing led to another.</p></div>
+    <div class="rabbit-doodles">${doodle("notes-search")}${doodle("notes-question")}${doodle("notes-pencil")}</div>
+  </header>
+  ${rabbitEntries.length ? `<ol class="rabbit-index">${rabbitEntries.map(entry => `<li>
+    <div class="rabbit-folio"><span>down the rabbit hole, no. ${safe(entry.number)}.</span>${day(entry)}</div>
+    <div class="rabbit-cutting"><h2><a href="${rabbitUrl(entry)}">${safe(entry.title)} ${doodle("notes-arrow")}</a></h2>
+    ${entry.summary ? `<p>${safe(entry.summary)}</p>` : ""}
+    ${entry.cover ? `<figure>${postCover(entry)}</figure>` : ""}</div>
+  </li>`).join("")}</ol>` : '<p class="rabbit-empty">Nothing filed here yet.</p>'}</section>`;
+}
+
+function rabbitEntry(entry) {
+  return `<article class="wrap single-post rabbit-entry">
+    <header class="rabbit-masthead"><div><p class="eyebrow">down the rabbit hole, no. ${safe(entry.number)}.</p>
+    <h1>${safe(entry.title)}</h1>${entry.subtitle ? `<p>${safe(entry.subtitle)}</p>` : ""}
+    <div class="post-meta rabbit-byline"><span>by ${safe(entry.author)}</span>${day(entry)}<span>${readTime(entry)}</span></div>
+    </div>${doodle("notes-book")}</header>
+    ${entry.cover ? `<figure>${postCover(entry, true)}</figure>` : ""}
+    <div class="post-prose">${entry.html}</div>
+    ${entry.tags.length ? `<p class="rabbit-related">related subjects: ${entry.tags.map(safe).join(", ")}</p>` : ""}
+    <p class="rabbit-return"><a class="text-link" href="#rabbit-hole">back up the rabbit hole</a></p>
+  </article>`;
+}
+
+function junkDrawer() {
+  return `<section class="wrap junk-drawer">
+    <header><h1>the junk <em>drawer</em>.</h1><p>have a rummage.</p></header>
+    <div class="drawer-stage" aria-label="Interactive photographed desk drawer">
+      <div class="drawer-view">
+        <img class="drawer-front" src="assets/junk-drawer/views/closed.webp" alt="" width="1086" height="722">
+        <img class="drawer-fascia" src="assets/junk-drawer/layers/fascia.webp" alt="" width="974" height="455">
+        <img class="drawer-mid" src="assets/junk-drawer/views/partly-open-empty.webp" alt="" width="1086" height="723">
+        <div class="drawer-overhead" inert>
+          <img src="assets/junk-drawer/views/overhead-empty.webp" alt="An empty wooden drawer lined with red and cream gingham." width="1448" height="1086">
+          <div class="drawer-hotspots"></div>
+        </div>
+        <button type="button" class="drawer-knob" aria-label="Pull drawer open" hidden></button>
+        <div class="drawer-inspection" role="region" aria-label="Object close-up" hidden>
+          <img class="drawer-lifted" alt=""><div class="drawer-find"></div>
+          <button type="button" class="button drawer-return">put it back</button>
+        </div>
+      </div>
+      <p class="drawer-status" role="status">loading the drawer…</p>
+      <div class="drawer-controls" hidden>
+        <button class="button drawer-toggle" type="button" aria-expanded="false">open drawer</button>
+        <label><input class="drawer-reduced" type="checkbox"> reduced motion</label>
+      </div>
+    </div>
+    ${drawerItems.some(item => item.interactive) ? `<details class="drawer-index">
+      <summary>browse the objects as text</summary>
+      <ul>${drawerItems.filter(item => item.interactive).map(item => `<li><button type="button" data-drawer-item="${safe(item.id)}">${safe(item.title || item.id)}</button></li>`).join("")}</ul>
+    </details>` : ""}
+  </section>`;
+}
+
+const drawerItems = window.drawerContents ?? [];
+let drawerBundle;
+let unmountDrawer;
+
+function drawerDetails(item) {
+  const pictures = (item.images ?? []).map(src => `<img src="${safe(src)}" alt="${safe(item.title || item.id)}" loading="lazy">`).join("");
+  const links = (item.links ?? []).filter(link => /^https?:\/\//i.test(link.url)).map(link =>
+    `<a href="${safe(link.url)}">${safe(link.label)}</a>`).join(" ");
+  const title = item.title ? `<h2>${safe(item.title)}</h2>` : "";
+  const description = item.description ? `<p>${safe(item.description)}</p>` : "";
+  return title || description || pictures || links ? `<div class="drawer-reading">${title}${description}${pictures}${links}</div>` : "";
+}
+
+async function loadDrawer(stage) {
   try {
-    entries = readGuestbook();
+    drawerBundle ??= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "assets/junk-drawer/interaction.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+    await drawerBundle;
+    if (stage.isConnected) unmountDrawer = window.mountJunkDrawer(stage, drawerItems, drawerDetails);
   } catch {
-    // The form will report if browser storage is unavailable.
+    if (!stage.isConnected) return;
+    stage.classList.add("drawer-unavailable");
+    stage.querySelector(".drawer-status").textContent = "The interactive drawer couldn’t load. Its contents are listed below.";
+    const index = stage.nextElementSibling;
+    if (index) index.open = true;
   }
-  return sectionHeading("guestbook") + `<div class="wrap page-content guestbook-layout">
-    <form class="guestbook-form" id="guestbook-form" aria-describedby="guestbook-help">
-      <h2>leave a note</h2>
-      <p id="guestbook-help">Notes stay in this browser. They aren’t public or sent to Amanda.</p>
-      <label>Your name <input name="name" required maxlength="60" autocomplete="nickname"></label>
-      <label>Your note <textarea name="message" required maxlength="500" rows="4"></textarea></label>
-      <button class="button" type="submit">save note</button>
-      <p class="guestbook-status" id="guestbook-status" role="status"></p>
-    </form>
-    <section class="guestbook-page-notes" aria-labelledby="guestbook-notes-title">
-      <h2 id="guestbook-notes-title">notes in this browser</h2><div id="guestbook-entries">${guestbookEntries(entries)}</div>
-    </section>
-  </div>`;
-}
-
-function saveGuestbook(form) {
-  const status = document.querySelector("#guestbook-status");
-  const data = new FormData(form);
-  const name = data.get("name").trim();
-  const message = data.get("message").trim();
-  if (!name || !message) {
-    status.textContent = "Enter a name and a note before saving.";
-    return;
-  }
-  let updated;
-  try {
-    updated = [{ name, message }, ...readGuestbook()];
-    localStorage.setItem(guestbookKey, JSON.stringify(updated));
-  } catch {
-    status.textContent = "This browser couldn’t save your note. Nothing was published.";
-    return;
-  }
-  form.reset();
-  document.querySelector("#guestbook-entries").innerHTML = guestbookEntries(updated);
-  status.textContent = "Note saved in this browser.";
 }
 
 function gallery() {
@@ -284,15 +451,15 @@ function archives() {
 }
 
 function article(post) {
-  const other = posts.find(item => item.id !== post.id);
-  const section = sections.find(item => item.route === post.section) || sections[0];
   return `<article class="wrap single-post">
-    <a class="text-link" href="#${section.route}">${safe(labels[section.route])}</a>
-    <header><div class="post-meta"><span class="category">${safe(post.category)}</span>${day(post)}<span class="read-time">${readTime(post)}</span></div>
-    <h1>${safe(post.title)}</h1><p class="standfirst">${safe(post.summary)}</p><p class="sample-label">Sample entry</p></header>
-    <figure>${photo(post, true)}</figure>
-    <div class="post-prose">${paragraphs(post.body)}</div>
-    ${other ? `<aside class="next-post"><p class="eyebrow">Keep reading</p><a href="${postUrl(other)}">${safe(other.title)}</a></aside>` : ""}
+    <a class="text-link" href="#diary">back to the diary</a>
+    <header class="entry-heading"><div class="post-meta"><span class="category">${safe(post.category)}</span><span>entry ${safe(post.number)}</span></div>
+    <h1>${safe(post.title)}</h1>
+    ${post.subtitle ? `<p class="standfirst">${safe(post.subtitle)}</p>` : ""}
+    <div class="post-meta"><span>by ${safe(post.author)}</span>${day(post)}<span class="read-time">${readTime(post)}</span></div></header>
+    ${post.cover ? `<figure>${postCover(post, true)}</figure>` : ""}
+    <div class="post-prose">${post.html}</div>
+    <div class="entry-end" aria-hidden="true">${doodle("asterisk")}</div>
   </article>`;
 }
 
@@ -302,18 +469,22 @@ function notFound() {
 }
 
 const routes = {
-  home: () => hero() + latest() + contents() + directory(),
-  about, diary, kitchen, "work-in-progress": creative, "consumption-diary": favorites,
-  "unfinished-list": unfinished, guestbook, photos: gallery, archives
+  home: () => hero() + latest() + goodListPreview() + contents() + directory(),
+  about, diary, kitchen, "consumption-diary": favorites, "good-list": goodListPage,
+  "rabbit-hole": rabbitHolePage, "junk-drawer": junkDrawer, photos: gallery, archives
 };
 
 function renderRoute() {
+  unmountDrawer?.();
+  unmountDrawer = undefined;
   const [requestedRoute, encodedId] = (location.hash.slice(1) || "home").split("/");
   const route = Object.hasOwn(legacyRoutes, requestedRoute) ? legacyRoutes[requestedRoute] : requestedRoute;
   const post = route === "post" ? posts.find(entry => encodeURIComponent(entry.id) === encodedId) : undefined;
-  const page = Object.hasOwn(routes, route) ? routes[route] : null;
-  main.innerHTML = post ? article(post) : page ? page() : notFound();
-  const title = post?.title || (page ? labels[route] : "Page not found");
+  const research = route === "rabbit-hole" && encodedId ? rabbitEntries.find(entry => encodeURIComponent(entry.id) === encodedId) : undefined;
+  const page = !encodedId && Object.hasOwn(routes, route) ? routes[route] : null;
+  main.innerHTML = post ? article(post) : research ? rabbitEntry(research) : page ? page() : notFound();
+  if (page && route === "junk-drawer") loadDrawer(main.querySelector(".drawer-stage"));
+  const title = post?.title || research?.title || (page ? labels[route] : "Page not found");
   document.title = route === "home" ? blog.name : title + " · " + blog.name;
   const activeSection = post ? sections.find(item => item.route === post.section)?.route || "diary" : route;
   for (const link of nav.querySelectorAll("a")) {
@@ -341,8 +512,9 @@ const searchablePages = [
 function updateSearch() {
   const matches = document.querySelector("#search-results");
   const terms = document.querySelector("#search-input").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const entries = posts.map(post => ({ title: post.title, link: postUrl(post), detail: post.category, keywords: [post.summary, ...post.body].join(" ") }));
-  const results = terms.length ? [...entries, ...searchablePages].filter(item => {
+  const entries = posts.map(post => ({ title: post.title, link: postUrl(post), detail: post.category, keywords: [post.summary, post.subtitle, post.bodyText, ...post.tags].join(" ") }));
+  const research = rabbitEntries.map(entry => ({ title: entry.title, link: rabbitUrl(entry), detail: labels["rabbit-hole"], keywords: [entry.summary, entry.bodyText, ...entry.tags].join(" ") }));
+  const results = terms.length ? [...entries, ...research, ...searchablePages].filter(item => {
     const haystack = [item.title, item.detail, item.keywords].join(" ").toLowerCase();
     return terms.every(term => haystack.includes(term));
   }) : entries.slice(0, 3);
@@ -353,7 +525,6 @@ function updateSearch() {
 }
 
 function openSearch() {
-  closeMenu();
   showDialog("Search the site", `<label for="search-input">Search posts and pages</label>
     <input id="search-input" type="search" placeholder="Try ‘matcha’ or ‘photos’" autocomplete="off">
     <div id="search-results" aria-live="polite"></div>`);
@@ -388,9 +559,9 @@ function openFolder(index) {
   } else if (folder.route === "consumption-diary") {
     items = `<ul class="file-list">${blog.favorites.map(item => `<li><strong>${safe(item.title)}</strong><small>${safe(item.review)}</small></li>`).join("")}</ul>`;
   } else if (folder.route) {
-    const entries = folder.route === "work-in-progress"
-      ? posts.filter(post => post.section === "work-in-progress" || post.category === "Making Things") : posts;
-    items = `<ul class="file-list">${entries.slice(0, 3).map(post => `<li><a href="${postUrl(post)}">${safe(post.title)}</a><small>${day(post)}</small></li>`).join("")}</ul>`;
+    const research = folder.route === "rabbit-hole";
+    const entries = research ? rabbitEntries : posts;
+    items = entries.length ? `<ul class="file-list">${entries.slice(0, 3).map(post => `<li><a href="${research ? rabbitUrl(post) : postUrl(post)}">${safe(post.title)}</a><small>${day(post)}</small></li>`).join("")}</ul>` : "<p>Nothing filed here yet.</p>";
   } else {
     items = `<ul class="file-list">${blog.finds.map(item => `<li><a href="${safe(item.url)}" target="_blank" rel="noopener noreferrer">${safe(item.title)}</a><small>${safe(item.note)}</small></li>`).join("")}</ul>`;
   }
@@ -403,20 +574,6 @@ function updateArchive(form) {
   document.querySelector("#archive-results").innerHTML = archiveList(entries);
 }
 
-function closeMenu() {
-  menu.setAttribute("aria-expanded", "false");
-  nav.classList.remove("nav-open");
-}
-
-menu.addEventListener("click", () => {
-  const open = menu.getAttribute("aria-expanded") !== "true";
-  menu.setAttribute("aria-expanded", String(open));
-  nav.classList.toggle("nav-open", open);
-});
-nav.addEventListener("click", event => {
-  if (event.target.closest("a")?.hash === location.hash && menu.getAttribute("aria-expanded") === "true") menu.focus();
-  if (event.target.closest("a")) closeMenu();
-});
 document.querySelector(".search-toggle").addEventListener("click", openSearch);
 document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
@@ -424,6 +581,19 @@ document.querySelector(".skip-link").addEventListener("click", event => {
   main.scrollIntoView();
 });
 document.addEventListener("click", event => {
+  const drawerItem = event.target.closest("[data-drawer-item]");
+  if (drawerItem) {
+    const item = drawerItems.find(item => item.id === drawerItem.dataset.drawerItem);
+    if (item) showDialog(item.title || item.id, drawerDetails(item));
+  }
+  const jump = event.target.closest("[data-collection-jump]");
+  if (jump) {
+    const heading = document.getElementById(jump.dataset.collectionJump);
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+  }
+  const print = event.target.closest("[data-kitchen-photo]");
+  if (print) showKitchenPhoto(Number(print.dataset.kitchenPhoto));
   const folder = event.target.closest("[data-folder]");
   const thumbnail = event.target.closest("[data-photo]");
   const step = event.target.closest("[data-photo-step]");
@@ -437,9 +607,6 @@ document.addEventListener("keydown", event => {
     if (dialog.open) {
       event.preventDefault();
       dialog.close();
-    } else if (menu.getAttribute("aria-expanded") === "true") {
-      closeMenu();
-      menu.focus();
     }
   }
   if (dialog.open && activePhoto !== null && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
@@ -451,19 +618,46 @@ dialog.addEventListener("close", () => { activePhoto = null; });
 dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
 main.addEventListener("change", event => {
   if (event.target.form?.id === "archive-filters") updateArchive(event.target.form);
+  if (event.target.id === "kitchen-category") {
+    const category = event.target.value;
+    const entries = category ? kitchenArchive.filter(entry => entry.categories.includes(category)) : kitchenArchive;
+    document.querySelector("#kitchen-sheet-grid").innerHTML = kitchenPrints(entries);
+  }
 });
 main.addEventListener("reset", event => {
   if (event.target.id === "archive-filters") requestAnimationFrame(() => updateArchive(event.target));
 });
-main.addEventListener("submit", event => {
-  if (event.target.id === "guestbook-form") {
+kitchenDialog.addEventListener("click", event => {
+  if (event.target === kitchenDialog || event.target.closest('a[href^="#post/"]')) kitchenDialog.close();
+  const step = event.target.closest("[data-kitchen-step]");
+  if (step) stepKitchenPhoto(Number(step.dataset.kitchenStep));
+});
+kitchenDialog.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
     event.preventDefault();
-    saveGuestbook(event.target);
+    kitchenDialog.close();
+  } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    event.preventDefault();
+    stepKitchenPhoto(event.key === "ArrowLeft" ? -1 : 1);
   }
+});
+kitchenDialog.addEventListener("pointerdown", event => {
+  if (event.pointerType === "touch" && event.target.matches("#kitchen-enlargement img")) {
+    kitchenSwipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+});
+kitchenDialog.addEventListener("pointercancel", () => { kitchenSwipeStart = null; });
+kitchenDialog.addEventListener("close", () => { kitchenSwipeStart = null; });
+kitchenDialog.addEventListener("pointerup", event => {
+  if (event.pointerId !== kitchenSwipeStart?.id) return;
+  const x = event.clientX - kitchenSwipeStart.x;
+  const y = event.clientY - kitchenSwipeStart.y;
+  kitchenSwipeStart = null;
+  if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4) stepKitchenPhoto(x < 0 ? 1 : -1);
 });
 window.addEventListener("hashchange", () => {
   if (dialog.open) dialog.close();
-  closeMenu();
+  if (kitchenDialog.open) kitchenDialog.close();
   renderRoute();
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
